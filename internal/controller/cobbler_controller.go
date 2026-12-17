@@ -123,6 +123,7 @@ func (r *CobblerSystemReconciler) Reconcile(ctx context.Context, req ctrl.Reques
 		}
 		cs.Status.CobblerID = strVal(item, "uid")
 		cs.Status.ProfileName = strVal(item, "profile")
+		observeNetboot(&cs, item)
 		return r.ready(ctx, &cs, "Observed", "cobbler system observed")
 	}
 
@@ -152,7 +153,18 @@ func (r *CobblerSystemReconciler) Reconcile(ctx context.Context, req ctrl.Reques
 	}
 	cs.Status.CobblerID = uid
 	cs.Status.ProfileName = profile
+	if item, found, err := cc.GetSystem(ctx, cs.Spec.Name); err == nil && found {
+		observeNetboot(&cs, item)
+	}
 	return r.ready(ctx, &cs, "Reconciled", "cobbler system record reconciled")
+}
+
+// observeNetboot copies Cobbler's netboot_enabled into status, so it follows
+// changes Cobbler makes itself (pxe_just_once turns it off after a PXE boot).
+func observeNetboot(cs *uyuniv1.CobblerSystem, item map[string]any) {
+	if v, ok := item["netboot_enabled"].(bool); ok {
+		cs.Status.NetbootEnabled = &v
+	}
 }
 
 func (r *CobblerSystemReconciler) resolveProfileName(ctx context.Context, cs *uyuniv1.CobblerSystem) (string, string, error) {

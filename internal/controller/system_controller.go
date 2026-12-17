@@ -851,6 +851,7 @@ func (r *SystemReconciler) reconcileCobblerSystem(ctx context.Context, sys *uyun
 		return err
 	}
 	sys.Status.CobblerSystemName = cobblerName
+	sys.Status.NetbootEnabled = cs.Status.NetbootEnabled
 	return nil
 }
 
